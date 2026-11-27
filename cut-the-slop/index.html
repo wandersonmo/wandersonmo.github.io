@@ -415,6 +415,8 @@ body .bar { border-top-width: 3px; }
 .pc-tag { font-family: var(--font-label); font-weight: 700; font-size: 0.75rem; letter-spacing: 0.09em; text-transform: uppercase; }
 .pc-head .btn { box-shadow: 3px 3px 0 #111111; }
 .pc-text { margin: 0; padding: 18px 20px 20px; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.75; overflow-wrap: anywhere; }
+.pc-text.lines > span { display: block; }
+.pc-text.lines > span + span { margin-top: 10px; }
 @media (max-width: 560px) { .pc-text { padding: 14px 14px 16px; } }
 
 </style>
@@ -960,6 +962,15 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
   <figure class="prompt-card">
     <div class="pc-head"><span class="pc-tag">Write concisely</span><button class="btn primary pc-copy" type="button">Copy</button></div>
     <p class="pc-text">Write concisely, sacrifice grammar for the sake of brevity</p>
+  </figure>
+  <figure class="prompt-card">
+    <div class="pc-head"><span class="pc-tag">Draw what prose can't</span><button class="btn primary pc-copy" type="button">Copy</button></div>
+    <p class="pc-text lines"><span>Explain through visual reasoning. Make the structure of knowledge visible.</span>
+<span>Create intricate, elegant, information-dense visualizations with the precision of an engineering schematic and the sophistication of a scientific atlas.</span>
+<span>Autonomously select and combine established visual forms (charts, diagrams, cutaways, simulations, animations and spatial models) according to the subject. Exploit geometry, hierarchy, layering, motion and interactivity to reveal relationships and mechanisms that prose cannot.</span>
+<span>Use the richest supported rendering medium. Avoid generic flowcharts, text disguised as graphics, decorative visuals and superficial simplifications.</span>
+<span>Be ambitious without sacrificing accuracy or clarity. Complexity is welcome when it carries meaning. Make every visual worth studying.</span>
+<span>Briefly name the visual conventions used so I can discover and reuse them.</span></p>
   </figure>
 </div>
 
