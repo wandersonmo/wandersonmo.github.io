@@ -366,6 +366,9 @@ h2 {
 #sh-body > :last-child { margin-bottom: 0; }
 #sh-body > h4 { margin: 4px 0 6px; }
 #sh-body.is-mono { background: var(--surface); }
+/* Locked stage during stamp animation: text scrolls inside the card,
+   the page itself does not move. */
+#sh-body.sh-stage { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; box-shadow: inset 0 14px 14px -14px rgba(0,0,0,.35), inset 0 -14px 14px -14px rgba(0,0,0,.35); }
 .slop { border-radius: 3px; background-repeat: no-repeat; background-image: linear-gradient(var(--slop), var(--slop)); background-size: 0% 3px; background-position: 0 56%; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .slop.hit { background-color: var(--slop-soft); background-size: 100% 3px; }
 .slop.hit::before { content: attr(data-cat); display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 3px; background: var(--slop); color: #FFFFFF; font-family: var(--font-label); font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 0.15em; line-height: 1.4; }
@@ -374,14 +377,15 @@ h2 {
 .repl.in { font-size: 1em; opacity: 1; background: var(--fix); }
 .repl.in.settled { background: transparent; }
 @media (prefers-reduced-motion: no-preference) {
+  .slop.hit::before { animation: sh-chip-pop .34s cubic-bezier(.2,1.7,.4,1); }
   .slop { transition: background-size 0.35s ease, background-color 0.2s ease, font-size 0.5s ease, opacity 0.4s ease; }
   .repl { transition: font-size 0.5s ease, opacity 0.5s ease, background-color 1s ease; }
   #sh-body { transition: opacity 0.25s ease; }
 }
 #sh-body.fading { opacity: 0; }
+@keyframes sh-chip-pop { 0% { transform: scale(.3) rotate(-10deg); } 55% { transform: scale(1.45) rotate(4deg); } 78% { transform: scale(.92) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
 .sh-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px max(18px, env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--ink); background: var(--bg); }
 .btn.sh-go { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; padding: 8px 18px; background: var(--slop); border-color: var(--ink); color: #FFFFFF; }
-.btn.sh-go.kw-step { background: var(--kw-fill); color: var(--ink); }
 .btn.sh-go:disabled { opacity: 0.6; cursor: progress; }
 .sh-next { font-family: var(--font-label); font-weight: 700; color: var(--ink); }
 #four-layers { scroll-margin-top: 24px; }
@@ -923,7 +927,7 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
 
 <section class="wide" id="cut" aria-label="Cut the slop">
   <p class="step"><span class="n">3</span>Cut the slop</p>
-  <div class="shred" id="shredder">
+  <div class="shred" id="shredder" data-smash-card>
     <div class="sh-head">
       <span class="sh-title">Slop shredder</span>
       <span class="sh-chip" id="sh-chip">Delta log</span>
@@ -944,7 +948,7 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     <div class="sh-actions">
       <button class="btn primary sh-go" type="button" id="sh-go">✂ Cut the slop</button>
       <button class="btn" type="button" id="sh-reset" hidden>↺ Start over</button>
-      <span class="sh-hint" id="sh-hint" hidden>Pick keywords in step 2 first.</span>
+      <span class="sh-hint" id="sh-hint" hidden>Pick keywords in step 2 to apply them.</span>
       <a class="sh-next" id="sh-next" href="#pick-keywords" hidden>↑ Change your keywords</a>
     </div>
   </div>
@@ -2231,9 +2235,8 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     return ORDER.filter(function (k) { return S.has(k); }).map(function (k) { return LABEL[k]; }).join(', ');
   }
   function shGoState() {
-    var empty = !sel.size;
-    sh.go.disabled = sh.busy || empty;
-    sh.hint.hidden = !(sh.state === 1 && empty);
+    sh.go.disabled = sh.busy;
+    sh.hint.hidden = !(sh.state === 1 && !sel.size);
   }
   function shCutLegend(c) {
     var cats = Object.keys(CAT_LABEL).filter(function (k) { return sh.tally[k] > 0; })
@@ -2253,11 +2256,14 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     setBar(Math.min(c.kw, c.cut) / c.full, Math.max(0, c.cut - c.kw) / c.full, (c.full - c.cut) / c.full);
     sh.pct.textContent = c.kw <= c.full ? '−' + pctOf(c.full - c.kw, c.full) + '%' : '+' + pctOf(c.kw - c.full, c.full) + '%';
   }
-  /* Step 4 without animation in the "filler cut" state, used when the stack is cleared after the keywords step. */
+  /* Filler-only state: reached when Cut runs with an empty stack, or the
+     stack is cleared after the final output. Picking keywords from here
+     applies them instantly (see shRefresh). */
   function shShowCut() {
     var P = DATA[problem], c = sh.counts = shCounts(P, sel);
     sh.body.innerHTML = '';
     sh.body.classList.remove('is-mono');
+    sh.body.style.height = sh.body.style.overflow = sh.body.style.transition = '';
     renderBase(sh.body, P.base, { slop: 'cut' });
     sh.fmt.hidden = true;
     sh.n.textContent = c.cut;
@@ -2265,25 +2271,37 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     setBar(c.cut / c.full, 0, 1 - c.cut / c.full);
     shCutLegend(c);
     sh.state = 1;
-    sh.go.textContent = '⚙ Apply your keywords';
-    sh.go.classList.add('kw-step');
-    sh.go.hidden = false;
-    sh.next.hidden = true;
+    sh.busy = false;
+    sh.go.hidden = true;
+    sh.reset.hidden = false;
+    sh.next.hidden = false;
     shGoState();
   }
-  /* Keyword changes after the cut update step 4 in place. */
-  function shRefresh() {
-    if (sh.busy) return;
-    if (sh.state === 1) { shGoState(); return; }
-    if (sh.state !== 2) return;
-    if (!sel.size) { shShowCut(); return; }
+  /* Final keyword output without animation (refresh / late keyword pick). */
+  function shShowFinal() {
     var P = DATA[problem], c = sh.counts = shCounts(P, sel);
+    sh.body.style.height = sh.body.style.overflow = sh.body.style.transition = '';
     compose(sh.body, P, sel, { slop: 'cut' });
     sh.shownStack = stackLabel(sel);
     sh.fmt.textContent = 'Format: ' + sh.shownStack;
+    sh.fmt.hidden = false;
     sh.n.textContent = c.kw;
     shFinalBar(c);
     shFinalLegend(c);
+    sh.state = 2;
+    sh.busy = false;
+    sh.go.hidden = true;
+    sh.reset.hidden = false;
+    sh.next.hidden = false;
+    shGoState();
+  }
+  /* Keyword changes after the cut update the shredder in place. */
+  function shRefresh() {
+    if (sh.busy) return;
+    if (sh.state === 1) { if (sel.size) shShowFinal(); else shGoState(); return; }
+    if (sh.state !== 2) return;
+    if (!sel.size) { shShowCut(); return; }
+    shShowFinal();
   }
   function shTally(P) {
     var t = {};
@@ -2311,16 +2329,120 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     block.setAttribute('data-collapsed', '');
   }
 
+  /* Locked stage: position the card once, freeze page scroll, and let
+     the text scroll inside #sh-body so every press lands in view. */
+  var shLock = null;
+  function shUnlock() {
+    if (!shLock) return;
+    var L = shLock; shLock = null;
+    clearTimeout(L.timer);
+    window.removeEventListener('wheel', L.block, { passive: false });
+    window.removeEventListener('touchmove', L.block, { passive: false });
+    window.removeEventListener('keydown', L.keys, true);
+    document.documentElement.style.overflow = L.htmlOverflow;
+    document.body.style.overflow = L.bodyOverflow;
+    document.documentElement.style.overflowAnchor = L.htmlAnchor;
+    document.body.style.overflowAnchor = L.bodyAnchor;
+    document.body.style.paddingRight = L.padRight;
+  }
+  function shUnstage(gen, done) {
+    var b = sh.body;
+    if (!b.classList.contains('sh-stage')) { shUnlock(); if (done) done(); return; }
+    /* Grow back to natural height, then unlock. Scroll stays frozen
+       until the card has settled, so nothing jumps under the reader. */
+    var target = b.scrollHeight;
+    b.style.transition = 'height .5s cubic-bezier(.2,.8,.2,1)';
+    void b.offsetHeight;
+    b.style.height = target + 'px';
+    later(540, gen, function () {
+      b.classList.remove('sh-stage');
+      b.style.height = b.style.overflow = b.style.transition = '';
+      b.scrollTop = 0;
+      shUnlock();
+      if (done) done();
+    });
+  }
+  function shStage(gen, internalBottom, done) {
+    var b = sh.body, card = $('shredder');
+    var meter = card.querySelector('.sh-meter'), actions = card.querySelector('.sh-actions');
+    var meterH = meter.offsetHeight, actionsH = actions.offsetHeight;
+    var H = Math.max(260, window.innerHeight - meterH - actionsH - 10);
+    H = Math.min(H, b.scrollHeight);
+    b.classList.add('sh-stage');
+    b.style.height = H + 'px';
+    b.scrollTop = internalBottom ? b.scrollHeight : 0;
+    var targetY = Math.max(0, b.getBoundingClientRect().top + window.scrollY - meterH - 2);
+    var t0 = Date.now();
+    function lockAndGo() {
+      if (gen !== sh.gen) { b.classList.remove('sh-stage'); b.style.height = ''; return; }
+      window.scrollTo(0, targetY); /* cancel any residual smooth scroll */
+
+      var block = function (e) { e.preventDefault(); };
+      var keys = function (e) {
+        if ([' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].indexOf(e.key) >= 0 &&
+            !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) e.preventDefault();
+      };
+      shLock = {
+        block: block, keys: keys,
+        htmlOverflow: document.documentElement.style.overflow,
+        bodyOverflow: document.body.style.overflow,
+        padRight: document.body.style.paddingRight,
+        htmlAnchor: document.documentElement.style.overflowAnchor,
+        bodyAnchor: document.body.style.overflowAnchor,
+        timer: setTimeout(function () { /* never leave the page stuck locked */
+          sh.body.classList.remove('sh-stage');
+          sh.body.style.height = sh.body.style.overflow = sh.body.style.transition = '';
+          shUnlock();
+        }, 15000)
+      };
+      var sbw = window.innerWidth - document.documentElement.clientWidth;
+      if (sbw > 0) document.body.style.paddingRight = sbw + 'px';
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflowAnchor = 'none';
+      document.body.style.overflowAnchor = 'none';
+      window.addEventListener('wheel', block, { passive: false });
+      window.addEventListener('touchmove', block, { passive: false });
+      window.addEventListener('keydown', keys, true);
+      done();
+    }
+    if (Math.abs(window.scrollY - targetY) < 3) { lockAndGo(); return; }
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+    (function wait() {
+      if (gen !== sh.gen) { b.classList.remove('sh-stage'); b.style.height = ''; return; }
+      if (Math.abs(window.scrollY - targetY) < 3 || Date.now() - t0 > 650) lockAndGo();
+      else setTimeout(wait, 40);
+    })();
+  }
+  /* Scroll a phrase to the middle of the locked stage (internal only). */
+  function shStageReveal(sp) {
+    return new Promise(function (resolve) {
+      var b = sh.body;
+      var desired = Math.max(0, Math.min(b.scrollHeight - b.clientHeight,
+        sp.offsetTop - b.clientHeight * 0.42));
+      if (Math.abs(b.scrollTop - desired) < 6) { resolve(); return; }
+      b.scrollTo({ top: desired, behavior: 'smooth' });
+      var t0 = Date.now();
+      (function wait() {
+        if (Math.abs(b.scrollTop - desired) < 4 || Date.now() - t0 > 800) resolve();
+        else setTimeout(wait, 40);
+      })();
+    });
+  }
+
   function shReset() {
     sh.gen++;
+    if (window.cancelSmash) window.cancelSmash($('shredder'));
     var P = DATA[problem];
     sh.counts = shCounts(P, sel);
     sh.tally = shTally(P);
     sh.state = 0;
     sh.busy = false;
     sh.chip.textContent = SHORT[problem];
+    shUnlock();
     sh.body.innerHTML = '';
-    sh.body.classList.remove('is-mono', 'fading');
+    sh.body.classList.remove('is-mono', 'fading', 'sh-stage');
+    sh.body.scrollTop = 0;
     sh.body.style.height = sh.body.style.overflow = sh.body.style.transition = '';
     renderBase(sh.body, P.base, { slop: 'mark' });
     sh.q.textContent = P.question;
@@ -2331,7 +2453,6 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     setBar(1, 0, 0);
     sh.legend.textContent = 'A typical AI answer to a one-line question, with no keywords.';
     sh.go.textContent = '✂ Cut the slop';
-    sh.go.classList.remove('kw-step');
     sh.go.hidden = false;
     sh.go.disabled = false;
     sh.reset.hidden = true;
@@ -2344,76 +2465,170 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     sh.busy = true;
     sh.go.disabled = true;
     var spans = Array.prototype.slice.call(sh.body.querySelectorAll('.slop'));
-    var step = 240;
-    spans.forEach(function (s, i) { later(i * step, gen, function () { s.classList.add('hit'); }); });
-    later(spans.length * step + 900, gen, function () {
-      spans.forEach(function (s) {
-        s.classList.add('gone');
-        var r = s.nextSibling;
-        if (r && r.classList && r.classList.contains('repl')) { r.classList.add('in'); r.removeAttribute('aria-hidden'); }
-      });
-      Array.prototype.slice.call(sh.body.children).forEach(function (b) { if (isAllSlop(b)) collapse(b); });
+    /* Capture replacements and all-slop blocks now: the stamp removes the
+       stamped spans itself, so these can't be derived afterwards. */
+    var repls = spans.map(function (s) {
+      var r = s.nextSibling;
+      return (r && r.classList && r.classList.contains('repl')) ? r : null;
+    });
+    var deadBlocks = Array.prototype.slice.call(sh.body.children).filter(isAllSlop);
+    function finishCut() {
+      if (gen !== sh.gen) return;
+      repls.forEach(function (r) { if (r) { r.classList.add('in'); r.removeAttribute('aria-hidden'); } });
+      deadBlocks.forEach(collapse);
       tick(c.full, c.cut, 750);
-      sh.pct.textContent = '−' + pctOf(c.full - c.cut, c.full) + '%';
+      sh.pct.textContent = '\u2212' + pctOf(c.full - c.cut, c.full) + '%';
       setBar(c.cut / c.full, 0, 1 - c.cut / c.full);
-      later(800, gen, function () {
+      later(700, gen, function () {
         spans.forEach(function (s) { if (s.parentNode) s.parentNode.removeChild(s); });
-        Array.prototype.slice.call(sh.body.querySelectorAll('[data-collapsed]')).forEach(function (b) { b.parentNode.removeChild(b); });
+        deadBlocks.forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
         shCutLegend(c);
-        sh.state = 1;
-        sh.busy = false;
-        sh.go.textContent = '⚙ Apply your keywords';
-        sh.go.classList.add('kw-step');
-        sh.reset.hidden = false;
-        shGoState();
+        if (!sel.size) {
+          /* Empty stack: filler-only ending, hint to pick keywords. */
+          shUnstage(gen, function () {
+            sh.state = 1;
+            sh.busy = false;
+            sh.go.hidden = true;
+            sh.reset.hidden = false;
+            sh.next.hidden = false;
+            shGoState();
+          });
+        } else {
+          /* One-button flow: brief beat at the filler-only count so it
+             registers, then the big press — same lock, no second click. */
+          later(550, gen, function () { shCompress(true); });
+        }
         later(1400, gen, function () {
           Array.prototype.slice.call(sh.body.querySelectorAll('.repl.in')).forEach(function (r) { r.classList.add('settled'); });
         });
       });
-    });
+    }
+    if (reduceMotion) {
+      /* Reduced motion: straight to the end state, no lock, no staging. */
+      if (sel.size) shShowFinal(); else shShowCut();
+    } else {
+      /* Astra's letterpress stamp punches each phrase; onHit flashes the
+         category chip just before the press so the label is readable.
+         First-click guards: the stamp engine script sits after this one,
+         and webfonts may still be swapping — wait for both (bounded)
+         instead of silently skipping the animation on a fast first click. */
+      var startStamp = function () {
+        if (gen !== sh.gen) return;
+        shStage(gen, false, function () {
+          /* Settle beat: positioning just scrolled the card into place and
+             the reader's eyes are still on the button at the bottom.
+             Pre-flash the first chip and hold a moment so the first press
+             is actually seen, not spent while they re-orient. */
+          if (spans[0]) spans[0].classList.add('hit');
+          later(420, gen, function () {
+            window.smashPhrases(spans, finishCut, function (sp) {
+              sp.classList.add('hit');
+              return shStageReveal(sp);
+            });
+          });
+        });
+      };
+      var waited = 0;
+      (function awaitReady() {
+        if (gen !== sh.gen) return;
+        var engineReady = !!(window.smashPhrases && window.bigSmash);
+        var fontsReady = !document.fonts || document.fonts.status === 'loaded';
+        if ((engineReady && fontsReady) || waited >= 1200) {
+          if (engineReady) startStamp();
+          else if (sel.size) shShowFinal(); else shShowCut();
+          return;
+        }
+        waited += 60;
+        setTimeout(awaitReady, 60);
+      })();
+    }
   }
 
-  function shCompress() {
+  function shCompress(chained) {
     if (!sel.size) return;
     var gen = sh.gen, P = DATA[problem], b = sh.body;
     var c = sh.counts = shCounts(P, sel);
     sh.busy = true;
     sh.go.disabled = true;
-    var h0 = b.offsetHeight;
-    b.style.height = h0 + 'px';
-    b.style.overflow = 'hidden';
-    b.classList.add('fading');
-    later(270, gen, function () {
-      compose(b, P, sel, { slop: 'cut' });
-      b.style.height = 'auto';
-      var h1 = b.offsetHeight;
-      b.style.height = h0 + 'px';
-      void b.offsetHeight;
-      if (!reduceMotion) b.style.transition = 'height .6s cubic-bezier(.2,.8,.2,1), opacity .3s ease';
-      b.style.height = h1 + 'px';
-      b.classList.remove('fading');
-      sh.shownStack = stackLabel(sel);
-      sh.fmt.textContent = 'Format: ' + sh.shownStack;
-      sh.fmt.hidden = false;
-      tick(c.cut, c.kw, 750);
-      shFinalBar(c);
-      later(650, gen, function () {
+    function finalize(shrink) {
+      if (gen !== sh.gen) return;
+      if (shrink && b.classList.contains('sh-stage')) {
+        shUnstage(gen, function () { finalize(false); });
+        return;
+      }
+      if (shrink && b.style.height) {
+        /* Output is far shorter than the stamped text: hold the old height
+           through the rebound (so the press lands inside the card), then
+           shrink the card to fit. */
+        var h1 = b.scrollHeight;
+        b.style.transition = 'height .55s cubic-bezier(.2,.8,.2,1)';
+        void b.offsetHeight;
+        b.style.height = h1 + 'px';
+        later(600, gen, function () { b.style.height = b.style.overflow = b.style.transition = ''; });
+      } else {
         b.style.height = b.style.overflow = b.style.transition = '';
-        shFinalLegend(c);
-        sh.state = 2;
-        sh.busy = false;
-        sh.go.hidden = true;
-        sh.reset.hidden = false;
-        sh.next.hidden = false;
-        if (stackLabel(sel) !== sh.shownStack) shRefresh(); /* the stack changed mid-animation */
+      }
+      b.classList.remove('fading');
+      shFinalLegend(c);
+      sh.state = 2;
+      sh.busy = false;
+      sh.go.hidden = true;
+      sh.reset.hidden = false;
+      sh.next.hidden = false;
+      shGoState();
+      if (stackLabel(sel) !== sh.shownStack) shRefresh(); /* the stack changed mid-animation */
+    }
+    if (reduceMotion || !window.bigSmash) {
+      var h0 = b.offsetHeight;
+      b.style.height = h0 + 'px';
+      b.style.overflow = 'hidden';
+      b.classList.add('fading');
+      later(270, gen, function () {
+        compose(b, P, sel, { slop: 'cut' });
+        b.style.height = 'auto';
+        var h1 = b.offsetHeight;
+        b.style.height = h0 + 'px';
+        void b.offsetHeight;
+        if (!reduceMotion) b.style.transition = 'height .6s cubic-bezier(.2,.8,.2,1), opacity .3s ease';
+        b.style.height = h1 + 'px';
+        b.classList.remove('fading');
+        sh.shownStack = stackLabel(sel);
+        sh.fmt.textContent = 'Format: ' + sh.shownStack;
+        sh.fmt.hidden = false;
+        tick(c.cut, c.kw, 750);
+        shFinalBar(c);
+        later(650, gen, finalize);
       });
-    });
+    } else {
+      /* One big letterpress press: the stamp flattens the text and the
+         keyword-shaped output lands at peak compression, then rebounds.
+         The snippet owns the transform; no height animation fights it. */
+      var startBig = function () {
+        window.bigSmash(b, function () {
+          if (gen !== sh.gen) return;
+          compose(b, P, sel, { slop: 'cut' });
+          b.scrollTop = 0;
+          sh.shownStack = stackLabel(sel);
+          sh.fmt.textContent = 'Format: ' + sh.shownStack;
+          sh.fmt.hidden = false;
+          tick(c.cut, c.kw, 750);
+          shFinalBar(c);
+        }).then(function () { finalize(true); }, function () { finalize(true); });
+      };
+      if (chained && b.classList.contains('sh-stage')) {
+        /* Already locked from the cut phase: stay in the same stage,
+           scroll internally to the bottom so the press lands in view. */
+        b.scrollTop = b.scrollHeight;
+        startBig();
+      } else {
+        shStage(gen, true, startBig);
+      }
+    }
   }
 
   sh.go.addEventListener('click', function () {
     if (sh.go.disabled) return;
     if (sh.state === 0) shCut();
-    else if (sh.state === 1) shCompress();
   });
   sh.reset.addEventListener('click', shReset);
 
@@ -2583,6 +2798,192 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
 
   render();
   shReset();
+})();
+</script>
+<!-- Letterpress: Astra 6.3 option C stamp (smashPhrases / bigSmash), C-only
+     trim of the 3-option demo engine, integrated with onHit + cancelSmash
+     hooks and per-phrase re-measure; C art/motion unchanged. -->
+<style>
+.ss-field{position:absolute;inset:0 0 auto;overflow:hidden;pointer-events:none;z-index:2147483600}
+.ss-field>*{position:absolute;display:block;top:0;left:0;margin:0;max-width:none;pointer-events:none;will-change:transform,opacity}
+.ss-field>.ss-hand{width:260px;height:160px;z-index:3;opacity:0}
+.ss-field>.ss-hand svg{width:100%;height:100%;display:block;overflow:visible}
+.ss-field>.ss-ink{font:bold 14px/1 monospace;color:#d61f69;padding:3px 7px;border:2px solid;letter-spacing:2px}
+</style>
+<script>
+(()=>{
+'use strict';
+const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 160" aria-hidden="true">
+<g fill="#171415" stroke="#171415" stroke-width="3.5" stroke-linejoin="round">
+<path d="M107 44h46v62h-46z" fill="#fff7df"/>
+<path fill="none" stroke-width="6" stroke-linecap="round" d="M100 71l60-8m-60 20 60-8m-60 20 60-8"/>
+<g class="ss-plunger">
+<path fill="#D61F69" d="M102 60Q105 39 87 34C63 26 75 3 130 3S197 26 173 34Q155 40 158 60Z"/>
+<path fill="#991447" stroke="none" d="M87 32Q167 33 173 13Q193 25 168 34Q154 41 156 57H143L147 35Q120 40 87 32Z"/>
+<path fill="none" stroke="#ffb2c7" stroke-width="5" stroke-linecap="round" d="M89 20q8-7 27-8m8-1h5"/>
+<rect x="93" y="53" width="74" height="12" rx="5" fill="#FFD23F"/>
+</g>
+<path fill="#FFD23F" d="M48 104L94 92H166L212 104V139H48Z"/>
+<path d="M42 137h176v10H42Z"/>
+<path fill="#D61F69" d="M48 147h164v7H48Z"/>
+<rect x="38" y="102" width="184" height="37" rx="4" fill="#fff6df"/>
+<path fill="#FFD23F" d="M39 103h45v35H39zM176 103h45v35h-45z"/>
+<path stroke-width="6" d="M40 125l16-21m-9 33 24-33m-8 33 20-27m94 15 16-21m-9 33 24-33m-8 33 20-27"/>
+<path fill="none" stroke-width="5" d="M117 116v-5h-15v19h15v-5m9-16v21h12v-21m6 3h17m-9 0v21"/>
+</g></svg>`;
+const pivot = 130;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const out='cubic-bezier(.14,.8,.25,1)',fall='cubic-bezier(.65,.02,.88,.46)';
+const f=(offset,transform,opacity=1,easing='linear')=>({offset,transform,opacity,easing});
+const xy=(x,y)=>'translate3d('+x+'px,'+y+'px,0)';
+const box=e=>e.getBoundingClientRect();
+const busy=new WeakMap();
+function run(nodes,big,cb,onHit){
+  const card=nodes[0]?.closest('[data-smash-card]')||nodes[0]?.parentElement||document.body;
+  if(busy.has(card))return busy.get(card).task;
+  const cancelRef={cancelled:false,fn:null};
+  const task=Promise.resolve().then(()=>perform(nodes,big,cb,onHit,card,cancelRef)).finally(()=>busy.delete(card));
+  busy.set(card,{task,cancel(){cancelRef.cancelled=true;cancelRef.fn?.()}});
+  return task;
+}
+async function perform(nodes,big,cb,onHit,card,cancelRef){
+  const targets=nodes.filter(n=>n.isConnected&&n.getClientRects().length);
+  let committed=false;
+  const commit=()=>{if(committed)return;committed=true;if(!big)nodes.forEach(n=>n.remove());cb?.()};
+  if(cancelRef.cancelled||!targets.length||reduced.matches||document.hidden||!Element.prototype.animate){commit();return}
+  const field=document.createElement('div'),all=new Set();
+  field.className='ss-field';field.setAttribute('aria-hidden','true');
+  document.body.append(field);
+  let fast=false;
+  function end(){fast=true;for(const a of all)a.finish()}
+  cancelRef.fn=end;
+  function hide(){if(document.hidden)end()}
+  function animate(el,frames,duration,delay=0,hold=false){
+    const a=el.animate(frames,{duration,delay,fill:hold?'both':'backwards'});
+    all.add(a);
+    a.finished.then(()=>{if(!hold)all.delete(a)},()=>all.delete(a));
+    if(fast)a.finish();
+    return a;
+  }
+  const make=(cls='')=>{
+    const el=document.createElement('div');el.className=cls;field.append(el);return el;
+  };
+  function fx(el,keys,ms){
+    animate(el,keys,ms).finished.then(()=>el.remove(),()=>el.remove());
+  }
+  const hand=make('ss-hand');
+  /* Big press swaps the die face from CUT to BLUF. */
+  hand.innerHTML=big?art.replace(/M117 116[^"]+/, 'M94 111v19h12v-9H94h11v-10H94m19-2v21h12m5-21v21h12v-21m9 24v-22h15m-15 9h12'):art;
+  hand.style.transformOrigin=pivot+'px 154px';
+  const cap=hand.querySelector('.ss-plunger');
+  const changed=[];
+  /* Only a substantial viewport change invalidates the measured
+     coordinates. Small resizes (scrollbar, panel jitter on first
+     interaction) must not fast-forward the whole animation unseen. */
+  const startW=innerWidth,startH=innerHeight;
+  const onResize=()=>{if(Math.abs(innerWidth-startW)>32||Math.abs(innerHeight-startH)>32)end()};
+  window.addEventListener('resize',onResize);
+  document.addEventListener('visibilitychange',hide);
+  reduced.addEventListener?.('change',end);
+  try{
+    if(!big)for(const n of targets)if(getComputedStyle(n).display==='inline'){
+      changed.push([n,n.style.display]);n.style.display='inline-block';
+    }
+    const origin=box(field),W=document.documentElement.clientWidth;
+    field.style.height=Math.max(innerHeight,document.documentElement.scrollHeight-scrollY-origin.top)+'px';
+    const s=big?Math.min(1.6,W/280):Math.min(.7,W/510);
+    const pose=(x,y,r=0,w=1,h=1)=>xy(x-pivot,y-154)+' scale('+(s*w)+','+(s*h)+') rotate('+r+'deg)';
+    function strike(x,y){
+      const k=s*(big?1.18:1);
+      if(card!==document.body&&card!==targets[0]){
+        animate(card,[0,1,-.6,.34,-.16,.05,0].map(v=>({transform:xy(0,v*5*k),composite:'add'})),150);
+      }
+      const stamp=make('ss-ink');
+      stamp.textContent=big?'BLUF':'CUT';
+      const ink=xy(x,y-8)+' translate(-50%,-50%) rotate(-6deg) scale('+(big?1.45:.95)+')';
+      fx(stamp,[f(0,ink),f(.62,ink),f(1,ink,0)],big?540:335);
+      /* Precompute parabolic ink-chip paths, avoiding per-frame layout reads. */
+      for(let i=0;i<8;i++){
+        const bit=make(),dir=i%2?1:-1;
+        bit.style.cssText='background:'+['#D61F69','#FFD23F','#171415','#fff6df'][i%4]+';width:3px;height:10px;border:1px solid #161414';
+        fx(bit,Array.from({length:11},(_,j)=>{
+          const t=j/10;
+          return f(t,xy(x+k*(dir*52+dir*(58+i*43%110)*t),y+k*(370*t*t-(145+i*71%200)*t))+' rotate('+dir*445*t+'deg)',Math.min(1,4-4*t));
+        }),330+i%5*34);
+      }
+    }
+    let held;
+    async function fly(keys,ms){
+      const next=animate(hand,keys,ms,0,true);
+      held?.cancel();held=next;
+      await next.finished;
+    }
+    if(big){
+      const n=targets[0],b=box(n),x=b.left+b.width/2-origin.left,y=b.top-origin.top;
+      const drop=b.height*.88, lift=Math.min(135*s,Math.max(26,b.top-173*s));
+      const p=(dy,r,w,h)=>pose(x,y+dy,r,w,h);
+      const press=animate(n,[f(0,'scale(1)',1,out),f(1,'scale(1.045,.12)',.28)].map(v=>({...v,transformOrigin:'50% 100%'})),132,968,true);
+      animate(cap,[{transform:'translateY(0)'},{transform:'translateY(27px)',offset:.45},{transform:'translateY(0)'}],320,980);
+      await fly([f(0,p(-lift-100,0,1,.75),0,out),f(.42,p(-lift*.58)),f(.73,p(-lift),1,fall),f(.88,p(0,0),1,out),f(1,p(drop))],1100);
+      commit();press.cancel();
+      if(fast)return;
+      strike(x,y+drop);
+      const rebound=[f(0,'scale(1.04,.12)',.5,out),f(.49,'scale(.98,1.025)',1,out),f(.74,'scale(1,.96)'),f(1,'scale(1)')];
+      animate(n,rebound.map(v=>({...v,transformOrigin:'50% 100%'})),360,95);
+      const release=Math.min(-45,drop-(box(n).height+55));
+      await fly([f(0,p(drop)),f(.11,p(drop),1,out),f(.52,p(release)),f(1,p(-lift-170),0)],810);
+    }else{
+      let prev;
+      for(const [i,target] of targets.entries()){
+        if(fast)break;
+        /* Chip flash + scroll tracking first, then measure: the chip
+           insertion shifts layout, so targets are measured fresh. */
+        await onHit?.(target,i);
+        if(fast)break;
+        const b=box(target);
+        const x=b.left+b.width/2-origin.left,y=b.bottom-origin.top-2;
+        const p=(dy,r=0,w=1,h=1)=>pose(x,y+dy,r,w,h);
+        const ms=i?Math.max(175,Math.min(540,1210/(targets.length-1))):620;
+        const keys=prev?[f(0,prev.hit,1,out),f(.29,prev.up)]:[f(0,p(-150),0,out)];
+        keys.push(f(.57,p(-94*s)),f(.72,p(-94*s),1,fall),f(1,p(0)));
+        const crush=[f(0,'scale(1)'),f(.5,'scale(1.1,.25)',.94),f(1,'scale(.1,.01)',0)];
+        animate(target,crush.map(v=>({...v,transformOrigin:'center bottom'})),86,ms-28,true);
+        await fly(keys,ms);
+        if(fast)break;
+        animate(cap,[{transform:'translateY(0)'},{transform:'translateY(23px)',offset:.25},{transform:'translateY(0)'}],151);
+        strike(x,y);
+        prev={x,y,hit:p(0),up:p(-93*s)};
+      }
+      if(prev&&!fast)await fly([f(0,prev.hit,1,out),f(.38,prev.up,1,fall),f(1,pose(prev.x,prev.y-230,0,.8,.8),0)],465);
+      commit();
+    }
+  }finally{
+    window.removeEventListener('resize',onResize);document.removeEventListener('visibilitychange',hide);
+    reduced.removeEventListener?.('change',end);
+    all.forEach(a=>a.cancel());field.remove();
+    for(const [n,value] of changed)n.style.display=value;
+  }
+}
+/* Pre-warm the stamp DOM/SVG/WAAPI layer offscreen at idle so the first
+   click doesn't pay first-parse/first-composite cost mid-animation. */
+(function warm(){
+  const go=()=>{
+    try{
+      const field=document.createElement('div');field.className='ss-field';field.setAttribute('aria-hidden','true');
+      field.style.visibility='hidden';
+      const hand=document.createElement('div');hand.className='ss-hand';hand.innerHTML=art;
+      field.append(hand);document.body.append(field);
+      void hand.getBoundingClientRect();
+      const a=hand.animate([{transform:'translate3d(-9999px,-9999px,0)',opacity:0},{transform:'translate3d(-9999px,-9990px,0)',opacity:0}],{duration:32,fill:'both'});
+      a.finished.then(()=>field.remove(),()=>field.remove());
+    }catch(e){}
+  };
+  if(window.requestIdleCallback)requestIdleCallback(go,{timeout:1500});
+  else setTimeout(go,300);
+})();
+window.smashPhrases=(elements,onDone,onHit)=>run([...new Set(elements)],false,onDone,onHit);
+window.cancelSmash=card=>{busy.get(card)?.cancel()};
+window.bigSmash=(block,onImpact)=>run([block],true,onImpact);
 })();
 </script>
 </body>
