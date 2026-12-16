@@ -326,7 +326,7 @@ h2 {
 
 /* Slop shredder */
 :root { --slop: #D61F69; --slop-soft: #FFD6E6; --fix: #B8F27C; --kw-fill: #FFD23F; }
-.shred { margin: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 6px 6px 0 var(--ink); overflow: hidden; overflow: clip; }
+.shred { position: relative; margin: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 6px 6px 0 var(--ink); overflow: hidden; overflow: clip; }
 .sh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 18px; background: var(--kw-fill); border-bottom: 2px solid var(--ink); }
 .sh-title { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.03em; line-height: 1; }
 .sh-chip { font-family: var(--font-label); font-size: 0.8125rem; padding: 3px 11px; border: 2px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--kw-fill); }
@@ -380,6 +380,18 @@ h2 {
 }
 #sh-body.fading { opacity: 0; }
 .sh-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px max(18px, env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--ink); background: var(--bg); }
+
+/* Hammer smash (decorative overlay for the cut animation) */
+.sh-fx { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: clip; }
+.sh-hammer { position: absolute; left: 0; top: 0; width: 96px; height: 96px; opacity: 0; transform-origin: 50% 92%; will-change: transform, opacity; filter: drop-shadow(3px 3px 0 rgba(17,17,17,.9)); }
+.sh-burst { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; will-change: transform, opacity; }
+.sh-shard { position: absolute; font-family: var(--font-mono); font-weight: 800; font-size: 0.8rem; color: var(--slop); white-space: nowrap; will-change: transform, opacity; text-shadow: 1px 1px 0 var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .slop.hit::before { animation: sh-chip-pop .32s cubic-bezier(.2,1.6,.4,1); }
+  .shred.shaking { animation: sh-shake .18s ease-in-out; }
+}
+@keyframes sh-chip-pop { 0% { transform: scale(.4) rotate(-8deg); } 60% { transform: scale(1.35) rotate(3deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes sh-shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(2px,1px); } 55% { transform: translate(-2px,-1px); } 80% { transform: translate(1px,0); } }
 .btn.sh-go { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; padding: 8px 18px; background: var(--slop); border-color: var(--ink); color: #FFFFFF; }
 .btn.sh-go.kw-step { background: var(--kw-fill); color: var(--ink); }
 .btn.sh-go:disabled { opacity: 0.6; cursor: progress; }
@@ -2185,7 +2197,7 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
   try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var sh = {
     body: $('sh-body'), n: $('sh-n'), pct: $('sh-pct'), legend: $('sh-legend'), q: $('sh-q'), fmt: $('sh-fmt'),
-    go: $('sh-go'), reset: $('sh-reset'), next: $('sh-next'), hint: $('sh-hint'), bar: $('sh-bar'), chip: $('sh-chip'),
+    root: $('shredder'), go: $('sh-go'), reset: $('sh-reset'), next: $('sh-next'), hint: $('sh-hint'), bar: $('sh-bar'), chip: $('sh-chip'),
     left: $('sh-seg-left'), keys: $('sh-seg-keys'), filler: $('sh-seg-filler'),
     state: 0, gen: 0, busy: false, counts: null, tally: null, shownStack: ''
   };
@@ -2313,6 +2325,7 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
 
   function shReset() {
     sh.gen++;
+    fxClear();
     var P = DATA[problem];
     sh.counts = shCounts(P, sel);
     sh.tally = shTally(P);
@@ -2339,14 +2352,102 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
     sh.hint.hidden = true;
   }
 
+
+  /* Hammer overlay: an SVG mallet that swings onto each slop span as it is hit.
+     Pure decoration (aria-hidden, pointer-events none); skipped entirely under
+     reduced motion, where the plain highlight sequence runs as before. */
+  var HAMMER_SVG = '<svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">' +
+    '<g stroke="#111111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">' +
+    '<rect x="53" y="40" width="15" height="70" rx="7" fill="#FFD23F" transform="rotate(14 60 75)"/>' +
+    '<path d="M22 14 L92 4 L98 38 L28 48 Z" fill="#D61F69"/>' +
+    '<path d="M22 14 L40 11 L45 45 L28 48 Z" fill="#FFD6E6"/>' +
+    '<path d="M76 6 L92 4 L98 38 L82 40 Z" fill="#A8124F"/>' +
+    '<circle cx="60" cy="26" r="5" fill="#FFD23F"/></g></svg>';
+  var BURST_SVG = '<svg viewBox="0 0 80 80" width="74" height="74" aria-hidden="true">' +
+    '<path d="M40 2 L47 24 L68 10 L56 30 L78 30 L58 42 L74 56 L52 52 L58 74 L42 56 L30 76 L28 53 L6 62 L20 44 L2 34 L24 32 L14 12 L32 25 Z" ' +
+    'fill="#FFD23F" stroke="#111111" stroke-width="3" stroke-linejoin="round"/></svg>';
+  var fx = null, hammer = null, fxAnims = [];
+  function fxLayer() {
+    if (!fx) {
+      fx = el('div', 'sh-fx'); fx.setAttribute('aria-hidden', 'true');
+      hammer = el('div', 'sh-hammer'); hammer.innerHTML = HAMMER_SVG;
+      fx.appendChild(hammer); sh.root.appendChild(fx);
+    }
+    return fx;
+  }
+  function fxClear() {
+    fxAnims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    fxAnims = [];
+    if (fx) { fx.parentNode.removeChild(fx); fx = null; hammer = null; }
+    sh.root.classList.remove('shaking');
+  }
+  function fxAnim(node, frames, opts) {
+    if (!node.animate) return null;
+    var a = node.animate(frames, opts); fxAnims.push(a); return a;
+  }
+  /* Smash one span: hammer flies in wound up, swings down onto it, and on
+     impact the span is hit, a starburst pops, word shards scatter, card shakes. */
+  function smash(span, step) {
+    var layer = fxLayer();
+    var rootR = sh.root.getBoundingClientRect();
+    var r = span.getClientRects()[0] || span.getBoundingClientRect();
+    var tx = r.left - rootR.left + Math.min(r.width / 2, 70);
+    var ty = r.top - rootR.top + r.height / 2;
+    var swing = Math.min(150, step * 0.55);
+    var wind = 'translate(' + (tx - 30) + 'px,' + (ty - 118) + 'px) rotate(-42deg)';
+    var hitP = 'translate(' + (tx - 52) + 'px,' + (ty - 74) + 'px) rotate(16deg)';
+    fxAnim(hammer, [
+      { transform: wind, opacity: 1, offset: 0 },
+      { transform: wind, opacity: 1, offset: Math.max(0, 1 - swing / step) },
+      { transform: hitP, opacity: 1, offset: 1 }
+    ], { duration: step, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' });
+    setTimeout(function () {
+      if (!fx || !span.parentNode) return;
+      span.classList.add('hit');
+      var burst = el('div', 'sh-burst'); burst.innerHTML = BURST_SVG;
+      burst.style.left = tx + 'px'; burst.style.top = ty + 'px';
+      layer.appendChild(burst);
+      fxAnim(burst, [
+        { transform: 'scale(.3) rotate(-14deg)', opacity: 1 },
+        { transform: 'scale(1.15) rotate(8deg)', opacity: 1, offset: 0.45 },
+        { transform: 'scale(1.35) rotate(14deg)', opacity: 0 }
+      ], { duration: 340, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); }, 380);
+      span.textContent.trim().split(/\s+/).slice(0, 5).forEach(function (w, i) {
+        var shard = el('span', 'sh-shard', w);
+        shard.style.left = (tx - 14 + i * 9) + 'px'; shard.style.top = (ty - 8) + 'px';
+        layer.appendChild(shard);
+        var dx = (i - 2) * 34 + (i % 2 ? 16 : -10), dy = -34 - (i % 3) * 16;
+        fxAnim(shard, [
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + ((i - 2) * 26) + 'deg)', opacity: 1, offset: 0.55 },
+          { transform: 'translate(' + (dx * 1.5) + 'px,' + (dy + 52) + 'px) rotate(' + ((i - 2) * 44) + 'deg)', opacity: 0 }
+        ], { duration: 520, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+        setTimeout(function () { if (shard.parentNode) shard.parentNode.removeChild(shard); }, 560);
+      });
+      sh.root.classList.remove('shaking'); void sh.root.offsetWidth;
+      sh.root.classList.add('shaking');
+    }, step - swing * 0.15);
+  }
+  function hammerExit() {
+    if (!hammer) return;
+    fxAnim(hammer, [
+      { opacity: 1 }, { transform: 'translateY(-90px) rotate(-30deg)', opacity: 0 }
+    ], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+  }
+
   function shCut() {
     var gen = sh.gen, c = sh.counts;
     sh.busy = true;
     sh.go.disabled = true;
     var spans = Array.prototype.slice.call(sh.body.querySelectorAll('.slop'));
-    var step = 240;
-    spans.forEach(function (s, i) { later(i * step, gen, function () { s.classList.add('hit'); }); });
-    later(spans.length * step + 900, gen, function () {
+    /* Hammer pace: whole smash sequence lands in ~2.6s however many spans. */
+    var step = reduceMotion ? 240 : Math.max(150, Math.min(340, Math.round(2600 / Math.max(1, spans.length))));
+    spans.forEach(function (s, i) {
+      later(i * step, gen, function () { if (reduceMotion) s.classList.add('hit'); else smash(s, step); });
+    });
+    later(spans.length * step + (reduceMotion ? 900 : 620), gen, function () {
+      if (!reduceMotion) hammerExit();
       spans.forEach(function (s) {
         s.classList.add('gone');
         var r = s.nextSibling;
@@ -2359,6 +2460,7 @@ conflicts will be rare for you   <span class="c-low">[low]</span></pre></div>
       later(800, gen, function () {
         spans.forEach(function (s) { if (s.parentNode) s.parentNode.removeChild(s); });
         Array.prototype.slice.call(sh.body.querySelectorAll('[data-collapsed]')).forEach(function (b) { b.parentNode.removeChild(b); });
+        fxClear();
         shCutLegend(c);
         sh.state = 1;
         sh.busy = false;
