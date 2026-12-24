@@ -155,9 +155,10 @@ def outputs():
                          article, flags=re.M)
     require(n==1, 'Expected a single embedded prompt library')
     validate_anchors(article, prompts)
-    for page, link in [(article,'../for-agents/index.html'), ((ROOT/'index.html').read_text('utf8'),'for-agents/index.html')]:
-        require('href="'+link+'"' in page and 'llms.txt' in page, 'Missing agent entry point')
+    require('href="../for-agents/index.html"' in article and 'llms.txt' in article,
+            'Missing Draw the rest agent entry point')
     home = (ROOT/'index.html').read_text('utf8')
+    require('for-agents/' not in home, 'Keep the agent button inside Draw the rest')
     fonts = '\n'.join(line for line in home.splitlines() if 'https://fonts.' in line)
     archive = kit(prompts)
     review = (HERE/'review.txt').read_text('utf8').encode()
