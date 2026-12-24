@@ -1,0 +1,9 @@
+Review the attached Draw the rest lesson against its original request and reference image. Work from the actual file. Hide the builder’s verdict until you have your own. Keep the original and all test results intact. You have permission to revise a separate working copy.
+
+First use it like a beginner. With the caption covered, name the two marks that give away the answer. At equal size beside the reference, identify the weakest moment. Which part could pass a test and still feel unfinished? Be specific enough that someone can reproduce it.
+
+Then try to break the explanation. Derive an expected outcome independently. Inspect the busiest frame and both extremes at desktop and narrow phone widths. Trace one detail from start to finish. Include its position, encoding and what causes it to change. Check what the picture actually permits, even when the numbers are right.
+
+For a diagram, read every leader in both directions, follow a repeated object across views and open the exported SVG. For an animation, time the longest stretch with no change to the drawing. On a second viewing, ignore caption changes. Cut an overlong hold or use that time to show a specific comparison unfolding where the answer becomes visible. Keep a short reading pause. For a game, replay the same plan when one rule changes, try an unexpected win and compare the visual cost of each move with the cost actually charged.
+
+Fix the strongest defect in the underlying drawing, timing or rule. Preserve what already works. Rerun the original checks and one new test that would have caught the defect. Return a before and after capture, the measured difference and a fresh verdict for checks 1–9. Report missing evidence as unverified. If the work already clears the bar, leave it alone and show why. Do not publish.

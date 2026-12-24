@@ -1,0 +1,30 @@
+name: Draw the rest
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'llms.txt'
+      - 'draw-the-rest/**'
+      - 'for-agents/**'
+      - 'tools/draw-the-rest/**'
+      - '.github/workflows/draw-the-rest.yml'
+  push:
+    paths:
+      - 'index.html'
+      - 'llms.txt'
+      - 'draw-the-rest/**'
+      - 'for-agents/**'
+      - 'tools/draw-the-rest/**'
+      - '.github/workflows/draw-the-rest.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the prompts, task archives and original lessons
+        run: python3 -X utf8 tools/draw-the-rest/test_factory.py
