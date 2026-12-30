@@ -31,8 +31,16 @@ class Library(unittest.TestCase):
         markdown = outputs[f.POST/'Draw-the-Rest-templates.md'].decode()
         js = json.loads(re.search(r'^const templates=(.+)$',post,re.M)[1])
         copy = json.loads(re.search(r'id="templates">(.+?)</script>',guide)[1])
-        self.assertEqual(copy.pop(''),self.raw)
-        self.assertEqual(copy,js)
+        self.assertEqual(copy.pop(''),f.agent_brief(self.raw))
+        self.assertEqual(copy,dict(js, Animation=f.agent_brief(js['Animation'])))
+        self.assertNotIn('Lockstitch.jpg',str(js))
+        self.assertIn('lockstitch.html',guide)
+        with zipfile.ZipFile(io.BytesIO(outputs[f.ROOT/'for-agents/agent-kit.zip'])) as agent:
+            self.assertIsNone(agent.testzip())
+            self.assertEqual(agent.read('references/Lockstitch.jpg'),f.LOCKSTITCH.read_bytes())
+            for mode in f.MODES:
+                self.assertEqual(agent.read(mode+'.txt'),copy[mode].encode())
+                self.assertEqual('V9 —' in copy[mode],mode=='Animation')
         self.assertEqual(js,self.prompts)
         with zipfile.ZipFile(io.BytesIO(outputs[f.POST/'Draw-the-Rest-templates.zip'])) as bundle:
             self.assertIsNone(bundle.testzip())
@@ -104,10 +112,13 @@ class Library(unittest.TestCase):
                 header='Question = '+question
                 expected = (self.prompts[mode].replace(f.HEADER,header,1) if mode
                             else header+'\n\n'+self.raw)
+                extra = mode in ('','Animation')
+                if extra: expected=f.agent_brief(expected)
                 with zipfile.ZipFile(Path(tmp)/(slug+'.zip')) as z:
                     self.assertIsNone(z.testzip())
                     self.assertEqual(z.read('request.txt'),expected.encode())
-                    self.assertEqual(len(z.namelist()),2 if mode else 4)
+                    self.assertEqual(len(z.namelist()),(2 if mode else 4)+int(extra))
+                    if extra: self.assertEqual(z.read('references/Lockstitch.jpg'),f.LOCKSTITCH.read_bytes())
                     for kind in ([mode] if mode else f.MODES):
                         self.assertEqual(z.read('references/'+kind+'.jpg'),f.reference(kind))
 

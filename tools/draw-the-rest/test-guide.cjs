@@ -3,7 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('n
 const root=path.resolve(__dirname,'../..');
 const source=fs.readFileSync(path.join(root,'for-agents/index.html'),'utf8').replaceAll('\r','');
 const library=JSON.parse(source.match(/id="templates">(.+?)<\/script>/)[1]);
-const raw=fs.readFileSync(path.join(root,'llms.txt'),'utf8').replaceAll('\r','').replace(/^\ufeff/,'');
+const raw=fs.readFileSync(path.join(root,'for-agents','llms.txt'),'utf8').replaceAll('\r','').replace(/^\ufeff/,'');
 const script=source.split('<script>')[1].split('</script>')[0];
 const start=script.indexOf('function promptText()'),end=script.indexOf('function showSelection()');
 assert(start>0 && end>start);
@@ -21,14 +21,14 @@ for(const [name,mode,question] of cases){
 assert.equal(copy(library,{value:''},{value:''}),raw);
 console.log('PASS automatic routing and all six prepared questions');
 const zipFn=script.slice(script.indexOf('function taskZip('),script.indexOf('const bundle='));
-const taskZip=new Function(zipFn+';return taskZip;')();
+const {taskZip,referenceNames}=new Function(zipFn+';return {taskZip,referenceNames};')();
 if(process.argv[2]){
  (async()=>{
   for(const [id,mode,q] of [...cases,['auto','','São Paulo — 冬？']]){
    const prompt=copy(library,{value:mode},{value:q});
-   const refs=(mode?[mode]:['Diagram','Animation','Game']).map(kind=>{
+   const refs=referenceNames(mode).map(kind=>{
     const file='references/'+kind+'.jpg';
-    return [file,fs.readFileSync(path.join(root,'draw-the-rest',file))];
+    return [file,fs.readFileSync(path.join(root,kind==='Lockstitch'?'for-agents':'draw-the-rest',file))];
    });
    const data=await taskZip(prompt,refs).arrayBuffer();
    fs.writeFileSync(path.join(process.argv[2],id+'.zip'),Buffer.from(data));

@@ -118,7 +118,21 @@ def javascript(data):
     return json.dumps(data, ensure_ascii=False).replace('<', r'\u003c').replace('\u2028',r'\u2028').replace('\u2029',r'\u2029')
 
 
-def kit(prompts):
+LOCKSTITCH = ROOT/'for-agents/references/Lockstitch.jpg'
+VERDICT = ('V9 — Show the hidden mechanism. Follow the amber thread under the cloth. '
+           'As the needle rises, the hook catches the open loop. In the replay the hook arrives late. '
+           'The needle still rises, but the threads stay separate. '
+           'Keep one landmark through a cutaway, preserve the identity of each part and let a missed interaction explain the result. '
+           'For animations, compare references/Lockstitch.jpg with the compaction example in references/Animation.jpg. '
+           'Use the comparison that suits your topic.')
+
+def agent_brief(text):
+    anchor = '## Nine checks before delivery'
+    require(text.count(anchor)==1 and 'V9 —' not in text, 'Check agent-only verdict numbering')
+    return text.replace(anchor, VERDICT+'\n\n'+anchor).replace(
+        'https://wandersonmo.github.io/draw-the-rest/.', 'https://wandersonmo.github.io/for-agents/agent-kit.zip.')
+
+def kit(prompts, *, agents=False):
     stream = io.BytesIO()
     def fixed(path):
         entry=zipfile.ZipInfo(path)
@@ -128,6 +142,8 @@ def kit(prompts):
         for name, text in prompts.items():
             z.writestr(fixed(name+'.txt'), text)
             z.writestr(fixed('references/'+name+'.jpg'), reference(name))
+        if agents:
+            z.writestr(fixed('references/Lockstitch.jpg'), LOCKSTITCH.read_bytes())
         z.writestr(fixed('after-first-draft/review.txt'), (HERE/'review.txt').read_text('utf8'))
     return stream.getvalue()
 
@@ -162,10 +178,13 @@ def outputs():
     fonts = '\n'.join(line for line in home.splitlines() if 'https://fonts.' in line)
     archive = kit(prompts)
     review = (HERE/'review.txt').read_text('utf8').encode()
-    version = digest(raw.encode()+archive)[:10]
+    agent_raw = agent_brief(raw)
+    agent_prompts = dict(prompts, Animation=agent_brief(prompts['Animation']))
+    agent_archive = kit(agent_prompts, agents=True)
+    version = digest(agent_raw.encode()+agent_archive)[:10]
     page = (HERE/'guide.html').read_text('utf8')
-    values = {'fonts': fonts, 'rev': version, 'sections': formatted(raw),
-              'templates': javascript({'':raw, **prompts})}
+    values = {'fonts': fonts, 'rev': version, 'sections': formatted(agent_raw),
+              'templates': javascript({'':agent_raw, **agent_prompts})}
     for key in values:
         require(page.count('@@'+key)==1, 'Guide template marker '+key)
     page = re.sub(r'@@(\w+)', lambda m: values[m[1]],page)
@@ -174,7 +193,8 @@ def outputs():
           'After the first draft, give a fresh agent the same task, the lesson and '
           '[the review instructions](../for-agents/review.txt).\n\n')
     md += '\n\n'.join(f'## {name}\n\n'+'~~~text\n'+value+'\n~~~' for name,value in prompts.items())+'\n'
-    return {ROOT/'for-agents/review.txt':review, POST/'index.html': article.encode(), ROOT/'for-agents/index.html':page.encode(),
+    return {ROOT/'for-agents/agent-kit.zip':agent_archive, ROOT/'for-agents/llms.txt':agent_raw.encode(),
+            ROOT/'for-agents/review.txt':review, POST/'index.html': article.encode(), ROOT/'for-agents/index.html':page.encode(),
             POST/'Draw-the-Rest-templates.md':md.encode(), POST/'Draw-the-Rest-templates.zip':archive}
 
 

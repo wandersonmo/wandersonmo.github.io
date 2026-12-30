@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>For agents · Draw the rest · Wanderson</title>
 <meta name="description" content="Give an agent a question, an illustrated reference and nine checks for building a diagram, animation or game.">
-<link rel="alternate" type="text/plain" href="../llms.txt" title="Full agent instructions">
+<link rel="alternate" type="text/plain" href="llms.txt" title="Full agent instructions">
 @@fonts
 <style>
 :root{--ink:#111;--paper:#fff8e7;--mark:#ffd23f;--display:"Bricolage Grotesque","Arial Black",Arial,sans-serif;--mono:"Space Mono",Consolas,monospace}
@@ -58,6 +58,8 @@ footer{border-top:2px solid;padding-top:20px}
  h2{font-size:25px}h3{font-size:18px}.line{margin:24px 0 12px}.note{display:none}details div{padding:0 0 14px}
  summary{font-size:19px}
 }
+.stitch img{aspect-ratio:auto;height:auto}.stitch figcaption{margin-top:10px;max-width:69ch}
+@media(max-width:620px){.stitch a{overflow:auto}.stitch img{min-width:800px}.stitch a:after{content:"Scroll across to compare the three frames";display:block;font-size:14px;position:sticky;left:0}}
 </style>
 </head>
 <body>
@@ -70,8 +72,8 @@ footer{border-top:2px solid;padding-top:20px}
 <label for="question">Topic or question<input id="question" type="text" placeholder="Why do the seasons change?" autocomplete="off"></label>
 <label for="mode">Format<select id="mode"><option value="">Let the agent choose</option><option>Diagram</option><option>Animation</option><option>Game</option></select></label>
 </div>
-<div class="action"><button id="copy" aria-live="polite" type="submit">Copy instructions</button><a id="bundle" href="../draw-the-rest/Draw-the-Rest-templates.zip" download>Download kit ↓</a></div>
-<p id="tip">Copy the text, then attach the matching picture below. The kit includes all three prompts, their pictures and a separate review brief.</p>
+<div class="action"><button id="copy" aria-live="polite" type="submit">Copy instructions</button><a id="bundle" href="agent-kit.zip" download>Download kit ↓</a></div>
+<p id="tip">The kit includes three prompts, four reference sheets and a review brief. For animation, attach both the compaction and lockstitch sheets.</p>
 <textarea aria-label="Instructions ready for manual copy" readonly hidden id="manual"></textarea>
 <noscript>Open the text file below or download the kit to get all three prompts.</noscript>
 </form>
@@ -83,9 +85,14 @@ footer{border-top:2px solid;padding-top:20px}
 <figure data-kind="Game"><a href="../draw-the-rest/references/Game.jpg"><img src="../draw-the-rest/references/Game.jpg" alt="The same move succeeds after file boundaries change."><h3>Game ↗</h3></a><figcaption>Reading only file C fails on the left. On the right, the same move catches every match.</figcaption></figure>
 </div>
 </section>
+<section data-kind="Animation" aria-labelledby="stitch">
+<div class="line"><h2 id="stitch">Inside a lockstitch</h2><a href="lockstitch.html">Play the animation →</a></div>
+<figure class="stitch"><a href="references/Lockstitch.jpg"><img width="1150" height="436" src="references/Lockstitch.jpg" alt="The needle descends. A cutaway shows the hook catching the amber loop. An on-time catch links the threads while a late pass leaves them separate."></a>
+<figcaption><strong>Follow the amber thread.</strong> The cloth stays in view when the machine opens up. Watch the same needle rise twice. Only the hook that arrives while the loop is open makes a stitch.</figcaption></figure>
+</section>
 <div class="line"><h2>After the first draft</h2></div>
 <p>Give a fresh agent the finished lesson, the original task and <a href="review.txt" download>these review instructions</a>. Keep both versions. Ask the reviewer to show the change that made the answer easier to see.</p>
-<div class="line"><h2 id="heading">Inside the brief</h2><a href="../llms.txt">Read llms.txt</a></div>
+<div class="line"><h2 id="heading">Inside the brief</h2><a href="llms.txt">Read llms.txt</a></div>
 <div id="sections">@@sections</div>
 </main>
 <footer><a href="../draw-the-rest/index.html">Explore the nine lessons →</a><span>Draw the rest · @@rev</span></footer>
@@ -116,8 +123,8 @@ function showSelection(){
  byId('heading').textContent=name ? name+' brief' : 'Inside the brief';
  byId('examples').classList.toggle('single',!!name);
  for(const el of document.querySelectorAll('[data-kind]'))el.hidden=!!name&&el.dataset.kind!==name;
- byId('tip').textContent=name?'Copy the text and attach '+name+'.jpg from the kit. Your question goes at the top of the copied prompt.':'Copy the text, then attach the matching picture below. The kit includes all three prompts, their pictures and a separate review brief.';
- if(taskReady())tip.textContent='The task ZIP pairs your exact prompt with '+(name?name+'.jpg':'all three reference sheets')+'. Give your agent the extracted folder and ask it to follow request.txt.';
+ byId('tip').textContent=name==='Animation'?'Attach Animation.jpg and Lockstitch.jpg from the kit to the copied prompt.':name?'Copy the text and attach '+name+'.jpg from the kit. Your question goes at the top of the copied prompt.':'The kit includes three prompts, four reference sheets and a review brief. For animation, attach both the compaction and lockstitch sheets.';
+ if(taskReady())tip.textContent='The task ZIP pairs your exact prompt with '+(name==='Animation'?'Animation.jpg and Lockstitch.jpg':name?name+'.jpg':'all four reference sheets')+'. Give your agent the extracted folder and ask it to follow request.txt.';
  const expanded=new Set([...document.querySelectorAll('details[open] summary')].map(s=>s.textContent));
  const out=byId('sections');out.replaceChildren();
  const blocks=promptText().trim().split(/\n## /);
@@ -177,6 +184,9 @@ function taskZip(prompt, sheets){
  return new Blob([...parts,...entries,header(22,[[0,0x06054b50,4],[8,files.length],[10,files.length],[12,size,4],[16,offset,4]])],{type:'application/zip'});
 }
 
+function referenceNames(name){
+ return !name?['Diagram','Animation','Lockstitch','Game']:name==='Animation'?['Animation','Lockstitch']:[name];
+}
 const bundle=byId('bundle'),tip=byId('tip');
 function taskReady(){
  return !!q.value.trim() && location.protocol!=='file:';
@@ -187,10 +197,10 @@ bundle.addEventListener('click',async event=>{
  const name=mode.value,text=promptText();
  bundle.textContent='Preparing…';
  try{
-  const names=name?[name]:['Diagram','Animation','Game'];
+  const names=referenceNames(name);
   const sheets=await Promise.all(names.map(async kind=>{
    const path='references/'+kind+'.jpg';
-   const response=await fetch('../draw-the-rest/'+path);
+   const response=await fetch(kind==='Lockstitch'?path:'../draw-the-rest/'+path);
    if(!response.ok)throw Error('Missing reference');
    const bytes=new Uint8Array(await response.arrayBuffer());
    if(bytes[0]!==255||bytes[1]!==216)throw Error('Invalid reference');
