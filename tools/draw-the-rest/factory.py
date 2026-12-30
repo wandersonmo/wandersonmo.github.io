@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 POST = ROOT / 'draw-the-rest'
 GUIDE = ROOT / 'llms.txt'
-MODES = ('Diagram', 'Animation', 'Game')
+MODES = ('Diagram', 'Animation')
 SHARED = ('Before drawing', 'Art direction', 'Verdict log', 'Nine checks before delivery', 'Handoff')
 HEADER = 'Topic = [TOPIC]\nQuestion = [QUESTION]'
 TITLE = '# Draw the rest — instructions for agents'
@@ -36,8 +36,8 @@ def parse(raw):
     require(all(parts.values()), 'A section is empty')
     require(re.findall(r'^(\d+)\. ', parts[SHARED[3]], re.M) == list('123456789'), 'Expected checks 1–9 in order')
     verdicts = re.findall(r'^V(\d+) — ', parts[SHARED[2]], re.M)
-    require(len(verdicts) >= 8 and verdicts == [str(i+1) for i in range(len(verdicts))],
-            'Keep the original eight verdicts and number additions consecutively')
+    require(len(verdicts) >= 6 and verdicts == [str(i+1) for i in range(len(verdicts))],
+            'Keep the six shared verdicts and number additions consecutively')
     intro = title.split('\n\n', 1)[1]
     require('\n\nDeliver ' in intro, 'Missing deliverable')
     return intro, parts
@@ -52,7 +52,7 @@ def compile_prompts(raw):
         for k, v in parts.items():
             if k in MODES and k != mode:
                 continue
-            v = v.replace('references/Diagram.jpg, references/Animation.jpg or references/Game.jpg', f'references/{mode}.jpg')
+            v = v.replace('references/Diagram.jpg or references/Animation.jpg', f'references/{mode}.jpg')
             text += f'\n\n## {k}\n\n{v}'
         result[mode] = HEADER + '\n\n' + text
     return result
@@ -119,7 +119,7 @@ def javascript(data):
 
 
 LOCKSTITCH = POST/'for-agents/references/Lockstitch.jpg'
-VERDICT = ('V9 — Show the hidden mechanism. Follow the amber thread under the cloth. '
+VERDICT = ('V7 — Show the hidden mechanism. Follow the amber thread under the cloth. '
            'As the needle rises, the hook catches the open loop. In the replay the hook arrives late. '
            'The needle still rises, but the threads stay separate. '
            'Keep one landmark through a cutaway, preserve the identity of each part and let a missed interaction explain the result. '
@@ -128,7 +128,7 @@ VERDICT = ('V9 — Show the hidden mechanism. Follow the amber thread under the 
 
 def agent_brief(text):
     anchor = '## Nine checks before delivery'
-    require(text.count(anchor)==1 and 'V9 —' not in text, 'Check agent-only verdict numbering')
+    require(text.count(anchor)==1 and 'V7 —' not in text, 'Check agent-only verdict numbering')
     return text.replace(anchor, VERDICT+'\n\n'+anchor).replace(
         'https://wandersonmo.github.io/draw-the-rest/.', 'https://wandersonmo.github.io/draw-the-rest/for-agents/agent-kit.zip.')
 
@@ -150,7 +150,7 @@ def kit(prompts, *, agents=False):
 
 def validate_anchors(article, prompts):
     notes = article.split('const annotations={',1)[1].split('const formatNames',1)[0]
-    for name, count in zip(MODES, (5,9,5)):
+    for name, count in zip(MODES, (5,9)):
         section = notes.split(name+':[',1)[1].split('\n ]',1)[0]
         anchors = re.findall(r"\['([^']+)','(?:Frame|Layout|Motion|Check)',\[",section)
         require(len(anchors)==count, name+' has missing annotations')

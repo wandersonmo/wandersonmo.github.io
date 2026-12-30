@@ -19,7 +19,7 @@ for(const [name,mode,question] of cases){
  assert.equal(copy(library,{value:''},{value:question}),'Question = '+question+'\n\n'+raw);
 }
 assert.equal(copy(library,{value:''},{value:''}),raw);
-console.log('PASS automatic routing and all six prepared questions');
+console.log('PASS automatic routing and all four prepared questions');
 const zipFn=script.slice(script.indexOf('function taskZip('),script.indexOf('const bundle='));
 const {taskZip,referenceNames}=new Function(zipFn+';return {taskZip,referenceNames};')();
 if(process.argv[2]){

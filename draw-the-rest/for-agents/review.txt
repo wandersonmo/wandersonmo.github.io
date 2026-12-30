@@ -1,12 +1,12 @@
 Review a Draw the rest lesson. Keep the original and its evidence. Work on a separate copy if editing is authorized. Do not publish.
 
-1. Start with the picture. If another reader is available, give them a single decisive view before they see the task, builder’s verdict or intended answer. For a game use a completed turn. Ask “What does it show? Which marks prove it? What did you have to guess?” Record their words and identify a model reviewer as a model. Self-review is a different test. If no outside reading is possible, say so.
+1. Start with the picture. If another reader is available, give them a single decisive view before they see the task, builder’s verdict or intended answer. Ask “What does it show? Which marks prove it? What did you have to guess?” Record their words and identify a model reviewer as a model. Self-review is a different test. If no outside reading is possible, say so.
 
 2. Compare the request, headline, picture and payoff literally. Check the exact subject, unit, instant, observer and strength of the claim. Separate the viewer’s evidence from the evidence available to a person in the scene. Preserve ambiguity where two readings fit.
 
 3. Cover the caption. Trace the smallest detail that separates the outcomes, then hide that detail. Does the argument lose anything? Inspect every landing point, key and sightline. Check where an arrow seems to land as well as where it was intended to land. Derive a counterexample independently and test it against the picture.
 
-4. Compare beside the supplied reference at equal size. Identify the weakest moment. For a diagram, read the connectors both ways, verify the distinctions on the narrow version and open the actual SVG. For an animation, time the longest stretch with no visual change beyond captions or timer. Keep reading time and cut dead holds. For a game, replay the first plan when one condition changes, try an alternative win and reconcile the ending with every move. If a round has no solution, check whether the player can prove that and proceed.
+4. Compare beside the supplied reference at equal size. Identify the weakest moment. For a diagram, read the connectors both ways, verify the distinctions on the narrow version and open the actual SVG. For an animation, time the longest stretch with no visual change beyond captions or timer. Keep reading time and cut dead holds.
 
 5. Inspect the densest state and transitions at 1280 × 800, 390 × 844 and 360 px with scrollbar space. Measure the smallest essential label after scaling, including fractions and units. Inspect the full path of every moving object and the location of the essential controls.
 

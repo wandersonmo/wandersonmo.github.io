@@ -4,7 +4,7 @@ The [agent page](../../draw-the-rest/for-agents.html) takes one topic or questio
 
 ## Edit once
 
-[llms.txt](../../llms.txt) holds the shared direction, three formats, eight verdicts and nine checks. Change it here. The guide shell lives in [guide.html](guide.html), the separate reviewer assignment in [review.txt](review.txt) and the approved images in [references](../../draw-the-rest/references/). These images were captured from the published lessons at `07d1404`. Keep the comparison fixed during a trial.
+[llms.txt](../../llms.txt) holds the shared direction, two formats, six shared verdicts and nine checks. Change it here. The guide shell lives in [guide.html](guide.html), the separate reviewer assignment in [review.txt](review.txt) and the approved images in [references](../../draw-the-rest/references/). These images were captured from the published lessons at `07d1404`. Keep the comparison fixed during a trial.
 
 From the repository root with Python 3.10+ and Node 20+ on PATH, run
 

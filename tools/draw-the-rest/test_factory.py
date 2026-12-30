@@ -40,11 +40,11 @@ class Library(unittest.TestCase):
             self.assertEqual(agent.read('references/Lockstitch.jpg'),f.LOCKSTITCH.read_bytes())
             for mode in f.MODES:
                 self.assertEqual(agent.read(mode+'.txt'),copy[mode].encode())
-                self.assertEqual('V9 —' in copy[mode],mode=='Animation')
+                self.assertEqual('V7 —' in copy[mode],mode=='Animation')
         self.assertEqual(js,self.prompts)
         with zipfile.ZipFile(io.BytesIO(outputs[f.POST/'Draw-the-Rest-templates.zip'])) as bundle:
             self.assertIsNone(bundle.testzip())
-            self.assertEqual(len(bundle.namelist()),7)
+            self.assertEqual(len(bundle.namelist()),5)
             self.assertEqual(bundle.read('after-first-draft/review.txt'),outputs[f.POST/'for-agents/review.txt'])
             for mode, prompt in js.items():
                 self.assertEqual(markdown.count(prompt),1)
@@ -54,7 +54,7 @@ class Library(unittest.TestCase):
                 self.assertTrue(prompt.startswith(f.HEADER+'\n\n'))
                 self.assertEqual([m for m in f.MODES if '\n## '+m+'\n' in prompt],[mode])
                 self.assertEqual(len(re.findall(r'^\d\. ',prompt,re.M)),9)
-                self.assertGreaterEqual(len(re.findall(r'^V\d+ — ',prompt,re.M)),8)
+                self.assertGreaterEqual(len(re.findall(r'^V\d+ — ',prompt,re.M)),6)
                 self.assertNotIn('Wanderson\\',prompt)
 
     def test_reviewer_is_independent(self):
@@ -68,11 +68,22 @@ class Library(unittest.TestCase):
         for mode in f.MODES:
             self.assertIn('For a' + ('n ' if mode=='Animation' else ' ') + mode.lower(), text)
 
+    def test_two_formats_only(self):
+        self.assertEqual(f.MODES, ('Diagram', 'Animation'))
+        outputs = f.outputs()
+        for path, content in outputs.items():
+            if path.suffix=='.zip':
+                with zipfile.ZipFile(io.BytesIO(content)) as z:
+                    self.assertEqual(sorted(n for n in z.namelist() if '/' not in n), ['Animation.txt','Diagram.txt'])
+                    self.assertFalse(any('game' in n.lower() for n in z.namelist()))
+            else:
+                self.assertFalse(re.search(rb'\bgames?\b', content, re.I), str(path))
+        self.assertFalse((f.POST/'references/Game.jpg').exists())
+        self.assertEqual(re.findall(r'data-view="(\d+)"',outputs[f.POST/'index.html'].decode()), ['1','0'])
+
     def test_instruction_contract(self):
         for word in ['1.5×','2×','playhead','continue','one clock','scrubbing']:
             self.assertIn(word,self.prompts['Animation'])
-        for word in ['HKUDS/Game-Anything','undo','restart','replay','every legal win']:
-            self.assertIn(word,self.prompts['Game'])
         for word in ['standalone SVG','Excalidraw','reroute','No interaction']:
             self.assertIn(word,self.prompts['Diagram'])
         for prompt in self.prompts.values():
@@ -94,7 +105,7 @@ class Library(unittest.TestCase):
                 f.compile_prompts(altered)
         post = (f.POST/'index.html').read_text('utf8')
         with self.assertRaises(ValueError):
-            f.validate_anchors(post,dict(self.prompts,Game='no annotations'))
+            f.validate_anchors(post,dict(self.prompts,Diagram='no annotations'))
 
     def test_safe_embedding(self):
         special = {'subject': '</script><script>alert(42)</script> $& \u2028'}
@@ -117,7 +128,7 @@ class Library(unittest.TestCase):
                 with zipfile.ZipFile(Path(tmp)/(slug+'.zip')) as z:
                     self.assertIsNone(z.testzip())
                     self.assertEqual(z.read('request.txt'),expected.encode())
-                    self.assertEqual(len(z.namelist()),(2 if mode else 4)+int(extra))
+                    self.assertEqual(len(z.namelist()),(2 if mode else 3)+int(extra))
                     if extra: self.assertEqual(z.read('references/Lockstitch.jpg'),f.LOCKSTITCH.read_bytes())
                     for kind in ([mode] if mode else f.MODES):
                         self.assertEqual(z.read('references/'+kind+'.jpg'),f.reference(kind))
@@ -137,7 +148,7 @@ class Library(unittest.TestCase):
             (folder/'index.html').write_text('<svg><circle/></svg><script>/*test*/</script>','utf8')
             (folder/'handoff.md').write_text('test notes','utf8')
             for name in ['desktop','phone']:
-                (folder/(name+'.jpg')).write_bytes(f.reference('Game' if name=='desktop' else 'Diagram'))
+                (folder/(name+'.jpg')).write_bytes(f.reference('Animation' if name=='desktop' else 'Diagram'))
             with self.assertRaises(ValueError):
                 review.sign(folder,first,self.prompts,'Reviewer',{},'sample','pass')
             evidence = {str(i):['pass','Manual observation number '+str(i)] for i in range(1,10)}
