@@ -27,7 +27,7 @@ class Library(unittest.TestCase):
     def test_delivery_channels(self):
         outputs = f.outputs()
         post = outputs[f.POST/'index.html'].decode()
-        guide = outputs[f.ROOT/'for-agents/index.html'].decode()
+        guide = outputs[f.POST/'for-agents.html'].decode()
         markdown = outputs[f.POST/'Draw-the-Rest-templates.md'].decode()
         js = json.loads(re.search(r'^const templates=(.+)$',post,re.M)[1])
         copy = json.loads(re.search(r'id="templates">(.+?)</script>',guide)[1])
@@ -35,7 +35,7 @@ class Library(unittest.TestCase):
         self.assertEqual(copy,dict(js, Animation=f.agent_brief(js['Animation'])))
         self.assertNotIn('Lockstitch.jpg',str(js))
         self.assertIn('lockstitch.html',guide)
-        with zipfile.ZipFile(io.BytesIO(outputs[f.ROOT/'for-agents/agent-kit.zip'])) as agent:
+        with zipfile.ZipFile(io.BytesIO(outputs[f.POST/'for-agents/agent-kit.zip'])) as agent:
             self.assertIsNone(agent.testzip())
             self.assertEqual(agent.read('references/Lockstitch.jpg'),f.LOCKSTITCH.read_bytes())
             for mode in f.MODES:
@@ -45,7 +45,7 @@ class Library(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(outputs[f.POST/'Draw-the-Rest-templates.zip'])) as bundle:
             self.assertIsNone(bundle.testzip())
             self.assertEqual(len(bundle.namelist()),7)
-            self.assertEqual(bundle.read('after-first-draft/review.txt'),outputs[f.ROOT/'for-agents/review.txt'])
+            self.assertEqual(bundle.read('after-first-draft/review.txt'),outputs[f.POST/'for-agents/review.txt'])
             for mode, prompt in js.items():
                 self.assertEqual(markdown.count(prompt),1)
                 self.assertEqual(bundle.read(mode+'.txt'),prompt.encode())
@@ -59,9 +59,9 @@ class Library(unittest.TestCase):
 
     def test_reviewer_is_independent(self):
         out = f.outputs()
-        text = out[f.ROOT/'for-agents/review.txt'].decode()
+        text = out[f.POST/'for-agents/review.txt'].decode()
         self.assertEqual(text, (f.HERE/'review.txt').read_text('utf8'))
-        self.assertIn('href="review.txt"', out[f.ROOT/'for-agents/index.html'].decode())
+        self.assertIn('href="review.txt"', out[f.POST/'for-agents.html'].decode())
         self.assertIn('before and after', text)
         self.assertIn('longest stretch', text)
         self.assertNotIn(text, self.raw)

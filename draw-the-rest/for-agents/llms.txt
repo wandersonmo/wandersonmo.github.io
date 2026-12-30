@@ -6,7 +6,7 @@ Deliver one complete HTML file for a curious beginner. It must work offline with
 
 ## Before drawing
 
-Before starting, inspect the reference sheet for your format if available. Look for references/Diagram.jpg, references/Animation.jpg or references/Game.jpg beside this brief or in the template ZIP from https://wandersonmo.github.io/for-agents/agent-kit.zip. If unavailable, use the cases below and disclose the gap. Match the care, invent the scene. Never paste the sample art into the answer.
+Before starting, inspect the reference sheet for your format if available. Look for references/Diagram.jpg, references/Animation.jpg or references/Game.jpg beside this brief or in the template ZIP from https://wandersonmo.github.io/draw-the-rest/for-agents/agent-kit.zip. If unavailable, use the cases below and disclose the gap. Match the care, invent the scene. Never paste the sample art into the answer.
 
 Write one sentence that answers the question. Name the smallest difference that could change that answer. Choose one concrete example and a close alternative. Decide what stays fixed. Verify the rule against a primary source when possible. Mark invented numbers and simplifications.
 

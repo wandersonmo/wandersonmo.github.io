@@ -1,9 +1,9 @@
 // Exercise the same prompt assembly used by the page, including automatic mode.
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const source=fs.readFileSync(path.join(root,'for-agents/index.html'),'utf8').replaceAll('\r','');
+const source=fs.readFileSync(path.join(root,'draw-the-rest/for-agents.html'),'utf8').replaceAll('\r','');
 const library=JSON.parse(source.match(/id="templates">(.+?)<\/script>/)[1]);
-const raw=fs.readFileSync(path.join(root,'for-agents','llms.txt'),'utf8').replaceAll('\r','').replace(/^\ufeff/,'');
+const raw=fs.readFileSync(path.join(root,'draw-the-rest/for-agents','llms.txt'),'utf8').replaceAll('\r','').replace(/^\ufeff/,'');
 const script=source.split('<script>')[1].split('</script>')[0];
 const start=script.indexOf('function promptText()'),end=script.indexOf('function showSelection()');
 assert(start>0 && end>start);
@@ -28,7 +28,7 @@ if(process.argv[2]){
    const prompt=copy(library,{value:mode},{value:q});
    const refs=referenceNames(mode).map(kind=>{
     const file='references/'+kind+'.jpg';
-    return [file,fs.readFileSync(path.join(root,kind==='Lockstitch'?'for-agents':'draw-the-rest',file))];
+    return [file,fs.readFileSync(path.join(root,kind==='Lockstitch'?'draw-the-rest/for-agents':'draw-the-rest',file))];
    });
    const data=await taskZip(prompt,refs).arrayBuffer();
    fs.writeFileSync(path.join(process.argv[2],id+'.zip'),Buffer.from(data));

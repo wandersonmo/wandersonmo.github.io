@@ -3,12 +3,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict')
 const root=require('node:path').resolve(__dirname,'../..')
 const post=root+'/draw-the-rest/'
 const input=fs.readFileSync(post+'index.html','utf8').split('<script>')[1].split('</script>')[0].replace(/\r/g,'')
-const guide=fs.readFileSync(root+'/for-agents/index.html','utf8')
+const guide=fs.readFileSync(root+'/draw-the-rest/for-agents.html','utf8')
 const library=JSON.parse(guide.match(/<script type="application\/json" id="templates">(.+?)<\/script>/)[1])
 // The article retains its original kit and verdicts.
 assert.match(library.Animation,/^V9 — Show the hidden mechanism\./m)
 library.Animation=library.Animation.replace(/^V9 — Show the hidden mechanism\.[^\n]+\n\n/m,'')
- .replace('https://wandersonmo.github.io/for-agents/agent-kit.zip.', 'https://wandersonmo.github.io/draw-the-rest/.')
+ .replace('https://wandersonmo.github.io/draw-the-rest/for-agents/agent-kit.zip.', 'https://wandersonmo.github.io/draw-the-rest/.')
 const existing=new Map, copied=[]
 function element(){return {
  focus(){},children:[],innerHTML:'',setAttribute(){},querySelectorAll(){return this.children},append(x){this.children.push(x)},replaceChildren(){this.children.length=0;this.t=''},

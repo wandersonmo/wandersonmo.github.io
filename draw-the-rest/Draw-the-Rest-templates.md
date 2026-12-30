@@ -1,6 +1,6 @@
 # Draw the rest
 
-Edit the topic or question at the top. Attach the matching image from [the kit](Draw-the-Rest-templates.zip) when your agent accepts images. After the first draft, give a fresh agent the same task, the lesson and [the review instructions](../for-agents/review.txt).
+Edit the topic or question at the top. Attach the matching image from [the kit](Draw-the-Rest-templates.zip) when your agent accepts images. After the first draft, give a fresh agent the same task, the lesson and [the review instructions](for-agents/review.txt).
 
 ## Diagram
 

@@ -1,6 +1,6 @@
 # Draw the rest
 
-The [agent page](../../for-agents/index.html) takes one topic or question. Select a format and download the task to give an agent the prompt and the relevant image. Automatic selection includes all three images. Over file URLs the download is the full kit. The page is static and builds the personalized ZIP in the browser.
+The [agent page](../../draw-the-rest/for-agents.html) takes one topic or question. Select a format and download the task to give an agent the prompt and the relevant image. Automatic selection includes all three images. Over file URLs the download is the full kit. The page is static and builds the personalized ZIP in the browser.
 
 ## Edit once
 

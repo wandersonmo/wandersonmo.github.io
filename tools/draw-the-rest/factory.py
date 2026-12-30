@@ -118,7 +118,7 @@ def javascript(data):
     return json.dumps(data, ensure_ascii=False).replace('<', r'\u003c').replace('\u2028',r'\u2028').replace('\u2029',r'\u2029')
 
 
-LOCKSTITCH = ROOT/'for-agents/references/Lockstitch.jpg'
+LOCKSTITCH = POST/'for-agents/references/Lockstitch.jpg'
 VERDICT = ('V9 — Show the hidden mechanism. Follow the amber thread under the cloth. '
            'As the needle rises, the hook catches the open loop. In the replay the hook arrives late. '
            'The needle still rises, but the threads stay separate. '
@@ -130,7 +130,7 @@ def agent_brief(text):
     anchor = '## Nine checks before delivery'
     require(text.count(anchor)==1 and 'V9 —' not in text, 'Check agent-only verdict numbering')
     return text.replace(anchor, VERDICT+'\n\n'+anchor).replace(
-        'https://wandersonmo.github.io/draw-the-rest/.', 'https://wandersonmo.github.io/for-agents/agent-kit.zip.')
+        'https://wandersonmo.github.io/draw-the-rest/.', 'https://wandersonmo.github.io/draw-the-rest/for-agents/agent-kit.zip.')
 
 def kit(prompts, *, agents=False):
     stream = io.BytesIO()
@@ -171,7 +171,7 @@ def outputs():
                          article, flags=re.M)
     require(n==1, 'Expected a single embedded prompt library')
     validate_anchors(article, prompts)
-    require('href="../for-agents/index.html"' in article and 'llms.txt' in article,
+    require('href="for-agents.html"' in article and 'llms.txt' in article,
             'Missing Draw the rest agent entry point')
     home = (ROOT/'index.html').read_text('utf8')
     require('for-agents/' not in home, 'Keep the agent button inside Draw the rest')
@@ -191,10 +191,10 @@ def outputs():
     md = ('# Draw the rest\n\nEdit the topic or question at the top. Attach the matching image from '
           '[the kit](Draw-the-Rest-templates.zip) when your agent accepts images. '
           'After the first draft, give a fresh agent the same task, the lesson and '
-          '[the review instructions](../for-agents/review.txt).\n\n')
+          '[the review instructions](for-agents/review.txt).\n\n')
     md += '\n\n'.join(f'## {name}\n\n'+'~~~text\n'+value+'\n~~~' for name,value in prompts.items())+'\n'
-    return {ROOT/'for-agents/agent-kit.zip':agent_archive, ROOT/'for-agents/llms.txt':agent_raw.encode(),
-            ROOT/'for-agents/review.txt':review, POST/'index.html': article.encode(), ROOT/'for-agents/index.html':page.encode(),
+    return {POST/'for-agents/agent-kit.zip':agent_archive, POST/'for-agents/llms.txt':agent_raw.encode(),
+            POST/'for-agents/review.txt':review, POST/'index.html': article.encode(), POST/'for-agents.html':page.encode(),
             POST/'Draw-the-Rest-templates.md':md.encode(), POST/'Draw-the-Rest-templates.zip':archive}
 
 
